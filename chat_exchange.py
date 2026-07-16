@@ -7,24 +7,29 @@ import names
 from Currency import Currency
 from PrivatBankAPI import PrivatBankAPI
 
+from aiopath import AsyncPath
 from aiofile import async_open
 from datetime import datetime, timedelta
 from websockets import WebSocketServerProtocol
 from websockets.exceptions import ConnectionClosedOK
 
 
+LOG_FILE = AsyncPath("log.txt")
 logging.basicConfig(level=logging.INFO)
 
 async def write_logs(name_ws, command):
+    if not await LOG_FILE.exists():
+        await LOG_FILE.touch()
 
-    async with async_open('log.txt', "a") as file:
-        return await file.write(f'Date:{datetime.now()} | name_ws:{name_ws} | command:{command}\n')
+    async with async_open(str(LOG_FILE), "a") as file:
+        await file.write(
+            f"Date:{datetime.now()} | "
+            f"name_ws:{name_ws} | "
+            f"command:{command}\n"
+        )
 
 class Server:
     clients = set()
-
-
-
 
     async def register(self, ws: WebSocketServerProtocol):
         ws.name = names.get_full_name()
@@ -57,6 +62,11 @@ class Server:
             days = 1
             if len(parts) > 1 and parts[1].isdigit():
                 days = int(parts[1])
+
+            if not 1 <= days <= 10:
+                await ws.send("Кількість днів повинна бути від 1 до 10")
+                await write_logs(ws.name, message)
+                continue
 
             if message.startswith('exchange'):
                 results = []

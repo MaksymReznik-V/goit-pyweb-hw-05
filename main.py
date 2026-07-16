@@ -15,7 +15,7 @@ class App:
             print('Max days 10')
             sys.exit()
 
-        if currency_check is None:
+        if self.currency_check is None:
             print('Input currency')
             sys.exit()
 
@@ -32,7 +32,10 @@ class App:
 
             all_currency = await asyncio.gather(*tasks)
 
-            result = [final_currency.currency_out(day, currency_check) for day in all_currency]
+            result = [
+                final_currency.currency_out(day, self.currency_check)
+                for day in all_currency
+            ]
             print(result)
 
 

@@ -57,18 +57,25 @@ class Server:
 
 
         async for message in ws:
-            parts = message.split(' ')
-
-            days = 1
-            if len(parts) > 1 and parts[1].isdigit():
-                days = int(parts[1])
-
-            if not 1 <= days <= 10:
-                await ws.send("Кількість днів повинна бути від 1 до 10")
-                await write_logs(ws.name, message)
-                continue
+            parts = message.split()
 
             if message.startswith('exchange'):
+                days = 1
+                if len(parts) > 1:
+                    if not parts[1].isdigit():
+                        await ws.send(
+                            "Після команди exchange потрібно вказати число від 1 до 10"
+                        )
+                        await write_logs(ws.name, message)
+                        continue
+
+                    days = int(parts[1])
+
+                if not 1 <= days <= 10:
+                    await ws.send("Кількість днів повинна бути від 1 до 10")
+                    await write_logs(ws.name, message)
+                    continue
+
                 results = []
                 today_date = datetime.now()
 
@@ -89,8 +96,13 @@ class Server:
                     currency = Currency()
 
                     for day in results:
+                        if day is None:
+                            continue
                         final.append(currency.currency_out(day, ["USD", "EUR"]))
-                    await ws.send("\n".join(str(item) for item in final))
+                    if final:
+                        await ws.send("\n".join(str(item) for item in final))
+                    else:
+                        await ws.send("Не вдалося отримати дані від API")
                     await write_logs(ws.name, message)
 
 async def main():

@@ -11,6 +11,7 @@ class App:
         self.currency_check = currency_check
 
     async def main(self):
+        result = []
         if not (1 <= self.days_quantity <= 10):
             print('Max days 10')
             sys.exit()
@@ -32,17 +33,27 @@ class App:
 
             all_currency = await asyncio.gather(*tasks)
 
-            result = [
-                final_currency.currency_out(day, self.currency_check)
-                for day in all_currency
-            ]
+            for day in all_currency:
+                if day is None:
+                    continue
+                result.append(
+                    final_currency.currency_out(day, self.currency_check)
+                )
             print(result)
 
 
 if __name__ == '__main__':
-    days_quantity = int(sys.argv[1])
+    if len(sys.argv) < 2:
+        print("Usage: python main.py <days> [currency...]")
+        sys.exit()
+    try:
+        days_quantity = int(sys.argv[1])
+    except ValueError:
+        print("Days must be integer")
+        sys.exit()
+
     currency_check = list(sys.argv[2:]) or ['USD', 'EUR']
-    print(currency_check)
+
     app = App(days_quantity, currency_check)
     asyncio.run(app.main())
 
